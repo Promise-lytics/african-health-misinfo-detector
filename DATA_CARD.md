@@ -25,7 +25,15 @@ Built by `notebooks/01_data_collection.ipynb` from two public sources. The data 
 
 ## Clean subset
 
-`african_health_claims_binary_clean.csv` keeps rows with a binary label, `health_tier = core` and no headline cue. Applying the rules to the saved first-run output gives about 841 rows (AfrIFact 283 false and 284 true; FACTors 245 false and 29 true). The notebook prints the exact counts. The FACTors part is small and still imbalanced, and it still contains a few non-health rows, so treat it as an evaluation set, not a training set.
+`african_health_claims_binary_clean.csv` keeps rows with a binary label, `health_tier = core` and no headline cue. Second run (17 Dec 2026): **861 rows**.
+
+| Source | Label 0 (false) | Label 1 (true) | Total |
+|---|---|---|---|
+| AfrIFact, English | 283 | 284 | 567 |
+| FACTors (Africa Check 192, Dubawa 102) | 263 | 31 | 294 |
+| **Total** | **546** | **315** | **861** |
+
+Of the 1,258 FACTors rows, 866 are `core` and 392 are `context`; 746 carry a headline cue. A read of a sample of the clean FACTors rows shows the filters help a lot but are not perfect: a few non-health rows remain (for example a celebrity-death rumour and a livestock-poisoning story), and some milder verdict wording survives ("falsely claims", "no miracle cure"). The FACTors part is small and still about 90% false, so treat it as an evaluation set, not a training set.
 
 ## Intended use and limits
 
