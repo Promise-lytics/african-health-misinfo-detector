@@ -13,6 +13,8 @@ Health misinformation spreads quickly in African information environments, yet p
 | Path | Purpose |
 |---|---|
 | `notebooks/01_data_collection.ipynb` | Loads two Hugging Face datasets, filters for African health content, maps labels to one scheme, merges, de-duplicates, exports CSVs and a 50-row spot-check sample |
+| `DATA_CARD.md` | Measured counts, known problems and intended use of the dataset |
+| `governance-prototype/` | Draft community data-use record schema and validator (strawman for co-design) |
 | `requirements.txt` | Python dependencies |
 
 ## Data sources
@@ -28,13 +30,14 @@ This repository does **not** redistribute either dataset. You download them your
 
 ## Output schema
 
-`claim_text, language, verdict, binary_label, source, source_type, organisation, date, url, group_id`
+`claim_text, language, verdict, binary_label, source, source_type, organisation, date, url, group_id, health_tier, headline_cue`
 
 - `binary_label`: `1` = true or supported, `0` = false, refuted or misleading, `-1` = not usable for binary training (partially true, other, unverifiable, not enough information). The `-1` rows stay in the full file.
 - `group_id` identifies the original claim, so train/test splits can keep all versions of a claim together.
+- `health_tier`: `core` (specific health terms) or `context` (matched only on Covid-era or generic words such as lockdown, mask, hospital, WHO). `headline_cue`: true when the fact-check headline gives its verdict away ("No, ...", "hoax", "scam"). See `DATA_CARD.md`.
 - Country is not provided by either source and is not inferred.
 
-Files written by the notebook: the full merged CSV, a binary-only CSV for classifier training, a long-format multilingual AfrIFact CSV, and `spot_check_sample.csv` (50 random rows for manual review).
+Files written by the notebook: the full merged CSV, a binary-only CSV, a **clean binary CSV** (core health claims with no headline cue; use this one for modelling), a long-format multilingual AfrIFact CSV, and `spot_check_sample.csv` (50 random rows for manual review).
 
 ## Running it
 
@@ -53,7 +56,7 @@ The first run of the pipeline produced 2,097 candidate rows and showed two fault
 1. Labels were not mapped, because the parser looked for the wrong column names. Every row ended up with an "unusable" label. The label columns are `class` (AfrIFact) and `normalised_rating` (FACTors).
 2. The health keyword filter was too loose. About a third of FACTors rows passed only on ambiguous words such as "who", "child" or "die", and included non-health claims. The filter now requires a strong health term, the capitalised acronym WHO, or at least two different weak terms.
 
-The notebook also stops with an error if the binary subset is empty, so this kind of failure cannot pass silently. The fixed notebook is covered by a test against mock data with the real column names, but the corrected output has not yet been reviewed by a person; that is the next step.
+The notebook also stops with an error if the binary subset is empty, so this kind of failure cannot pass silently. The corrected notebook was then run on the real data. That second audit found headline leakage and remaining non-health rows, which the `headline_cue` and `health_tier` columns and the clean file now address. Details and counts are in `DATA_CARD.md`. No person has yet reviewed the spot-check sample.
 
 ## Known limitations
 
