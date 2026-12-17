@@ -1,0 +1,5 @@
+pandas
+datasets>=2.14.0
+fsspec>=2023.9.0
+huggingface_hub
+jupyter
