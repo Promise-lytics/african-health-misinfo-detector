@@ -1,64 +1,80 @@
 # African Health Misinformation Detector
 
-An open pipeline for building a labelled dataset of African health claims, the first stage of a classifier that flags likely health misinformation circulating in African contexts.
+An open pipeline for building a labelled dataset of African health claims, the first stage of a classifier that flags likely health misinformation circulating in African contexts, including claims written in African languages.
 
-**Status: early prototype.** The data collection pipeline is built. Model training, evaluation and the demo app are in progress (see the roadmap). No model results are reported here yet.
+**Status: early prototype.** The data collection pipeline is built and has been through a first audit (see below). Model training, evaluation and the demo app have not started yet. No model results are reported here.
 
 ## Why this exists
 
-Health misinformation spreads quickly in African information environments, and most public fact-checking data is not organised for African health contexts. This project assembles existing, openly accessible fact-check datasets into one consistent schema so that detection models can be trained and, importantly, audited for how well they work across African claims.
+Health misinformation spreads quickly in African information environments, yet public fact-checking data is rarely organised around African health contexts or African languages. This project assembles existing public datasets into one consistent schema so detection models can be trained and, importantly, audited for how well they work across sources, countries and languages.
 
 ## What is in this repository
 
 | Path | Purpose |
 |---|---|
-| `notebooks/01_data_collection.ipynb` | Loads two Hugging Face datasets, filters for African health content, normalises labels, merges, de-duplicates and exports CSVs |
+| `notebooks/01_data_collection.ipynb` | Loads two Hugging Face datasets, filters for African health content, maps labels to one scheme, merges, de-duplicates, exports CSVs and a 50-row spot-check sample |
 | `requirements.txt` | Python dependencies |
 
 ## Data sources
 
-- **AfrIFact** (`masakhane/afrifact`), health subset. A gated dataset: you need a Hugging Face account, a read token, and you must accept the dataset terms on its page.
-- **FACTors** (`ealtuncu/FACTors`), claims from many IFCN-signatory fact-checking organisations. Public. The notebook keeps rows from African organisations and then filters for health content with a keyword list.
+| Source | What it contains | Notes |
+|---|---|---|
+| **AfrIFact** (`masakhane/afrifact`, health subset) | Claims in English and 10 African languages (Amharic, Hausa, Igbo, Swahili, Yoruba, Oromo, Shona, Twi, Wolof, Zulu), labelled `supports`, `refutes` or `Not_Enough_Information` | Gated: needs a Hugging Face account, a read token, and acceptance of the dataset terms. Claims are annotated against reference documents, so they are **not** claims collected from social media |
+| **FACTors** (`ealtuncu/FACTors`) | About 118,000 real-world claims rated by many fact-checking organisations | Public. The notebook keeps rows from African organisations, then applies a health filter |
+
+The two sources differ in nature (annotated claims against documents versus real-world claims), so every row carries a `source_type` field. Results should be reported per source, not only overall.
 
 This repository does **not** redistribute either dataset. You download them yourself under their own terms.
 
 ## Output schema
 
-`claim_text, verdict, binary_label, source, date, country`
+`claim_text, language, verdict, binary_label, source, source_type, organisation, date, url, group_id`
 
-`binary_label`: `1` = true or supported, `0` = false, refuted or misleading, `-1` = insufficient evidence (kept in the full file, excluded from the binary training subset).
+- `binary_label`: `1` = true or supported, `0` = false, refuted or misleading, `-1` = not usable for binary training (partially true, other, unverifiable, not enough information). The `-1` rows stay in the full file.
+- `group_id` identifies the original claim, so train/test splits can keep all versions of a claim together.
+- Country is not provided by either source and is not inferred.
 
-The notebook writes two files: the full merged CSV and a binary-only subset for classifier training.
+Files written by the notebook: the full merged CSV, a binary-only CSV for classifier training, a long-format multilingual AfrIFact CSV, and `spot_check_sample.csv` (50 random rows for manual review).
 
 ## Running it
 
 1. Create a Hugging Face account and a read token at <https://huggingface.co/settings/tokens>.
 2. Accept the AfrIFact terms at <https://huggingface.co/datasets/masakhane/afrifact>.
-3. Open `notebooks/01_data_collection.ipynb` in Jupyter.
-4. Run the first cell, then restart the kernel (Kernel > Restart & Run All). The restart is required so the upgraded `fsspec` is actually loaded.
-5. When prompted, paste your token. It is entered with `getpass`, is not displayed, and is never written to the notebook. You can alternatively set the `HF_TOKEN` environment variable.
+3. Open the notebook in Google Colab: <https://colab.research.google.com/github/Promise-lytics/african-health-misinfo-detector/blob/main/notebooks/01_data_collection.ipynb>
+4. Run the first cell, restart the runtime, then Run All. The restart makes sure the upgraded `fsspec` is loaded.
+5. Paste your token when prompted. It is entered with `getpass`, is not displayed, and is never written to the notebook. Alternatively set the `HF_TOKEN` environment variable.
 
-If AfrIFact is unavailable, the notebook continues with FACTors only and says so.
+If one dataset fails to load, the notebook continues with the other and says so.
+
+## First-run audit
+
+The first run of the pipeline produced 2,097 candidate rows and showed two faults, both now fixed:
+
+1. Labels were not mapped, because the parser looked for the wrong column names. Every row ended up with an "unusable" label. The label columns are `class` (AfrIFact) and `normalised_rating` (FACTors).
+2. The health keyword filter was too loose. About a third of FACTors rows passed only on ambiguous words such as "who", "child" or "die", and included non-health claims. The filter now requires a strong health term, the capitalised acronym WHO, or at least two different weak terms.
+
+The notebook also stops with an error if the binary subset is empty, so this kind of failure cannot pass silently. The fixed notebook is covered by a test against mock data with the real column names, but the corrected output has not yet been reviewed by a person; that is the next step.
 
 ## Known limitations
 
-- The health filter for FACTors is a keyword list. It can include non-health claims and miss some health claims. A manual spot-check of a random sample is the next quality step.
+- The health filter is rule-based and will still include some non-health claims and miss some health claims. A manual spot-check is the next quality step.
 - Verdict wording differs across fact-checkers, so the mapping to `binary_label` is a simplification that needs validation.
-- Exact-text de-duplication only. Near-duplicates are not yet removed.
-- Coverage is uneven across countries and languages, and the labelled data comes from fact-checking organisations, so it reflects the claims they chose to check.
+- Exact-text de-duplication only. Near-duplicates are not removed.
+- FACTors is heavily skewed towards false claims, so the binary subset is imbalanced.
+- Coverage is uneven across organisations, and the data reflects which claims fact-checkers chose to check.
 
 ## Roadmap
 
-1. Data quality review: exploratory analysis and manual spot-check of labels
-2. Baselines: TF-IDF with logistic regression and SVM on the binary subset
-3. Fine-tuned transformer models (DistilBERT, and an African-language model such as AfroXLMR)
-4. Evaluation: macro F1, precision, recall, confusion matrix, and performance broken down by country and source
+1. Data quality review: manual spot-check and a data card with measured counts
+2. Baselines: TF-IDF with logistic regression and SVM on the binary subset, split by `group_id`
+3. Fine-tuned transformer models (DistilBERT; a multilingual model for the African-language claims)
+4. Evaluation: macro F1, precision, recall, confusion matrix, broken down by source and language
 5. Plain-language explanation layer for verdicts
 6. Streamlit demo
 
 ## Responsible use
 
-This is a research tool, not a fact-checking authority. Model outputs should support human fact-checkers and public-health communicators, not replace them. Evaluation across countries and languages is part of the plan precisely because accuracy on one context does not carry over to another.
+This is a research tool, not a fact-checking authority. Model outputs should support human fact-checkers and public-health communicators, not replace them. Evaluation across sources and languages is part of the plan because accuracy in one context does not carry over to another.
 
 ## Author
 
