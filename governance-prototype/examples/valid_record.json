@@ -1,0 +1,12 @@
+{
+  "record_id": "example-001",
+  "schema_version": "0.1-draft",
+  "contributor_group": {"name": "Example community health forum (fictional)", "governance_body": "Community data committee (fictional)"},
+  "purpose": "Understand which health questions the community asks most, to plan outreach sessions.",
+  "data_categories": ["anonymous survey responses", "aggregate service-use counts"],
+  "permitted_uses": ["community_service_planning", "non_commercial_research"],
+  "prohibited_uses": ["commercial_resale", "individual_reidentification", "insurance_or_employment_decisions", "law_enforcement", "advertising"],
+  "retention": {"max_months": 24},
+  "review": {"review_every_months": 12, "community_can_audit": true},
+  "withdrawal": {"allowed": true, "contact": "committee@example.org"}
+}

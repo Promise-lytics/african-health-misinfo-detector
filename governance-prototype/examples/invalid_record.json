@@ -1,0 +1,12 @@
+{
+  "record_id": "example-002",
+  "schema_version": "0.1-draft",
+  "contributor_group": {"name": "Example group (fictional)", "governance_body": "Example committee (fictional)"},
+  "purpose": "Train a model.",
+  "data_categories": ["survey responses"],
+  "permitted_uses": ["model_training_non_commercial"],
+  "prohibited_uses": ["advertising"],
+  "retention": {"max_months": 24},
+  "review": {"review_every_months": 12, "community_can_audit": false},
+  "withdrawal": {"allowed": false, "contact": "committee@example.org"}
+}
