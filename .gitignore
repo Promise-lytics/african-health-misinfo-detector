@@ -1,0 +1,14 @@
+# Data outputs (do not redistribute third-party datasets)
+*.csv
+
+# Secrets
+.env
+*.token
+hf_token*
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
